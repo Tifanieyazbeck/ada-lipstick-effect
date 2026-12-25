@@ -1,0 +1,186 @@
+% ============================================================== ABSTRACT
+\begin{abstract}
+The ``lipstick effect'' is the claim that in economic downturns consumers cut large discretionary purchases but keep buying affordable luxuries such as cosmetics. If the claim holds and investors anticipate it, beauty stocks should become less sensitive to the market in downturns and beat the market more often in those weeks. I test both implications on weekly returns of five beauty stocks (L'Or\'eal, Est\'ee Lauder, Beiersdorf, Shiseido, Coty) and four other consumer stocks (LVMH, Volkswagen, Nestl\'e, Nike) from 2005 to 2026. Downturns are defined from information available in real time: the S\&P~500 has fallen by more than 5\% over the previous four weeks, which yields 98 downturn weeks in 47 separate episodes. A linear regression with a downturn interaction shows that beauty stocks are defensive at all times (a market sensitivity of 0.73 for an equal-weighted beauty portfolio against 0.82 for other consumer stocks) but that their sensitivity does not fall in downturns (0.76). Classification models (logistic regression and a random forest) cannot predict which weeks a stock beats the market better than chance (test AUC 0.51), and beauty stocks beat the market in 47.3\% of downturn weeks against 49.8\% of normal weeks. The lower losses of L'Or\'eal in the 2008 and 2020 crashes are explained by its permanently low market sensitivity, not by a crisis-specific lipstick effect.
+\end{abstract}
+
+% ============================================================== 1 INTRODUCTION
+\section{Introduction}
+\label{sec:intro}
+
+During the global financial crisis, L'Or\'eal's share price fell by 48\% from the market's peak in October 2007 to its trough in March 2009, while the S\&P~500 lost 57\%. In the Covid-19 crash of February--March 2020 the gap was wider: $-19\%$ for L'Or\'eal against $-34\%$ for the index. A popular explanation is the \emph{lipstick effect}: when times are hard, consumers give up cars and holidays but keep buying small treats such as lipstick, so beauty companies' sales, and therefore their shares, should hold up better than the rest of the market \cite{elliott2008,hill2012}.
+
+There is, however, a simpler explanation for the same numbers. Some stocks always move less than the market; in finance they are called \emph{defensive}. A stock that moves 0.6\% for every 1\% market move will lose about 34\% in a crash in which the market loses 57\%, even if nothing about the crisis is special for its business. Two crashes cannot separate the two explanations. This project separates them by asking a sharper question: \emph{is the sensitivity of beauty stocks to the market lower in downturns than in normal weeks}, and is it lower than for comparable consumer stocks?
+
+I answer with two methods from the course. First, a multiple linear regression in which the market return is interacted with a downturn indicator measures market sensitivity separately in normal and downturn weeks. Second, a classification task asks whether a stock beats the market in a given week, and whether knowing that the week is a downturn week, and that the stock is a beauty stock, helps predict it.
+
+The project was shaped by the feedback on its proposal. The first version used only L'Or\'eal and the official US recession dates (FRED series USREC), which contain only two recessions since 2005, so two episodes would carry the whole result. The final design uses nine stocks, a downturn variable built only from information known at the time, which produces 47 episodes, and weekly instead of daily returns, because Tokyo, European and New York markets close at different times.
+
+The main finding is negative. Beauty stocks are defensive at all times but not specifically in downturns, and their weekly outperformance cannot be predicted. Section~\ref{sec:question} states the research question and reviews the literature, Section~\ref{sec:method} the methods, Section~\ref{sec:data} the data, Section~\ref{sec:implementation} the implementation, Section~\ref{sec:results} the results, and Section~\ref{sec:conclusion} concludes.
+
+% ============================================================== 2 QUESTION AND LITERATURE
+\section{The research question and the relevant literature}
+\label{sec:question}
+
+\paragraph{Research question} \emph{During market downturns, are beauty stocks less sensitive to market movements than in normal periods, and are they more likely to beat the market?} If the lipstick effect drives stock prices, both answers should be yes, and more so for beauty stocks than for other consumer stocks.
+
+\paragraph{Hypotheses} Let $w_1$ be a stock's sensitivity to the market in normal weeks and $w_1+w_3$ its sensitivity in downturn weeks. The lipstick effect predicts (H1) $w_3<0$ for beauty stocks, (H2) a lower $w_3$ for beauty stocks than for other consumer stocks, and (H3) a higher probability that a beauty stock beats the market in downturn weeks than in normal weeks. The null hypothesis is that beauty stocks behave like other stocks with the same normal-time sensitivity.
+
+\paragraph{The lipstick effect} The term became widely used in the financial press during the 2008 recession \cite{elliott2008}. Hill et al.~\cite{hill2012} provide the first systematic evidence: in US spending data, recessions shift women's spending towards beauty products, and in experiments, cues of economic decline increase the desire for products that enhance attractiveness but decrease it for most other products. Netchaeva and Rees~\cite{netchaeva2016} confirm the effect experimentally and show that it is driven by professional as well as romantic motives. This literature studies consumers; it does not ask whether the effect is visible in the stock prices of beauty companies, which is the gap this project addresses.
+
+\paragraph{Market sensitivity in down markets} Finance has long documented that the relation between a stock and the market changes when the market falls. Ang and Chen~\cite{ang2002} show that correlations between US stock portfolios and the market are much higher in down markets than in up markets, and Ang, Chen and Xing~\cite{ang2006} show that investors demand a premium for holding stocks whose sensitivity rises in down markets (``downside risk''). A stock whose sensitivity \emph{falls} in down markets is therefore valuable to investors, and the lipstick effect, if priced, would give beauty stocks exactly this property. My regression with a downturn interaction is a simple way to measure such a change in sensitivity.
+
+\paragraph{Non-synchronous prices} Estimating sensitivities from daily data is biased when the stock and the index are not traded at the same moment \cite{scholes1977,dimson1979}. In this sample the bias is severe: European markets close at 17:30 Swiss time and Tokyo even earlier, while New York closes at 22:00, so a US move in the evening reaches European and Japanese prices only the next day. Following the standard remedies, I use weekly returns and, as a robustness check, add the previous week's market return \cite{dimson1979}.
+
+% ============================================================== 3 METHODOLOGY
+\section{The methodology applied}
+\label{sec:method}
+
+\subsection{Downturn indicator}
+A week $t$ is a downturn week if the S\&P~500 fell by more than $c=5\%$ over the four weeks before week $t$:
+\begin{equation}
+D_t = \mathbf{1}\left\{ \frac{P_{t-1}}{P_{t-5}} - 1 < -c \right\},
+\label{eq:downturn}
+\end{equation}
+where $P_t$ is the index level at the end of week $t$. $D_t$ uses only prices known before week $t$ starts, so it could have been observed in real time, unlike official recession dates, which are announced months later. It also cannot mechanically include the market's move in week $t$ itself. The thresholds $c=3\%$ and $c=10\%$ and a definition based on the Euro Stoxx~50 are used as robustness checks.
+
+\subsection{Regression with a downturn interaction}
+For each stock $i$ I estimate by ordinary least squares (OLS), as in the course's treatment of multiple linear regression \cite{james2023},
+\begin{equation}
+r_{i,t} = w_0 + w_1\, m_t + w_2\, D_t + w_3\, (D_t \times m_t) + \varepsilon_{i,t},
+\label{eq:model}
+\end{equation}
+where $r_{i,t}$ is the stock's weekly return (the target) and $m_t$ the S\&P~500 weekly return. The product $D_t\times m_t$ is an interaction feature, pre-computed like a polynomial feature. The coefficients have a direct interpretation: $w_1$ is the stock's sensitivity to the market (its ``beta'') in normal weeks, $w_1+w_3$ its sensitivity in downturn weeks, and $w_3$ the change. The lipstick effect predicts $w_3<0$.
+
+The same model is estimated for two equal-weighted portfolios, one of the beauty stocks and one of the four other consumer stocks, and for their difference (beauty minus others). Each week, a portfolio's return is the average return of the stocks available that week, so the beauty portfolio contains four stocks until June 2013 and five after Coty's listing. The difference portfolio tests H2 directly: its $w_3$ is negative only if beauty stocks become less sensitive in downturns \emph{relative to} other consumer stocks. Portfolios also average out company-specific noise.
+
+Weekly returns are heavy-tailed, their volatility changes over time, and neighbouring weeks can be correlated. The usual OLS standard errors assume none of this, so I use Newey--West standard errors with four lags \cite{newey1987}, which remain valid under these conditions. The coefficients themselves are ordinary OLS estimates.
+
+\paragraph{Out-of-sample evaluation} To assess predictive performance honestly, the model is trained on 2005--2018 and tested on 2019--2026. The split is chronological rather than random, because a random split would let the model learn from weeks that come after the weeks it predicts. I compare the test-set mean squared error, $\mathrm{MSE}=\frac{1}{n}\sum (y-\hat y)^2$, and $R^2 = 1 - \sum (y-\hat y)^2 / \sum (y-\bar y)^2$ of the full model with those of a model that contains the market return only.
+
+\subsection{Classification}
+For each stock and week, the label is $y_{i,t}=1$ if the stock's return exceeds the S\&P~500's ($r_{i,t}>m_t$) and $0$ otherwise. The features, all known before week $t$ starts, are $D_t$; the market return over the previous four weeks; the stock's return in the previous week and over the previous four weeks; its return relative to the market over the previous four weeks; a beauty dummy $B_i$; and the interaction $B_i\times D_t$. H3 corresponds to a positive effect of $B_i\times D_t$.
+
+The main classifier is logistic regression \cite{james2023},
+\begin{equation}
+\Pr(y_{i,t}=1 \mid x_{i,t}) = \frac{1}{1+\exp(-\theta^\top x_{i,t})},
+\label{eq:logit}
+\end{equation}
+fitted on standardised features. Its coefficients can be read as the direction and strength of each feature's effect. As a flexible comparison that can pick up non-linear patterns and interactions, I fit a random forest \cite{breiman2001} of 300 shallow trees (maximum depth 4, at least 50 observations per leaf, to limit over-fitting). Both are trained on 2005--2018 and tested on 2019--2026, and compared with two naive baselines that always give the same answer. I report accuracy, balanced accuracy (the average of the hit rates of the two classes, so that 0.5 means no skill), and the area under the ROC curve (AUC, where 0.5 means the predicted probabilities rank weeks no better than chance). Finally, a five-fold expanding-window cross-validation, in which each fold is trained only on earlier weeks, checks that the result does not depend on one particular split.
+
+% ============================================================== 4 DATA
+\section{The data set: its source, and how it was cleaned}
+\label{sec:data}
+
+\paragraph{Source} Daily closing prices, adjusted for splits and dividends, were downloaded from Yahoo Finance with the Python package \texttt{yfinance} for 3 January 2005 to 18 December 2026. The beauty group contains five large listed beauty companies on three continents: L'Or\'eal (Paris), Est\'ee Lauder and Coty (New York), Beiersdorf, the maker of Nivea (Frankfurt), and Shiseido (Tokyo). The comparison group contains four large consumer companies whose products are not beauty products: LVMH (luxury goods), Volkswagen (cars), Nestl\'e (food) and Nike (sportswear). The market is the S\&P~500; the Euro Stoxx~50 is used for a robustness check.
+
+\paragraph{Missing values} The raw table has 5,716 trading days and 11 series. Most gaps are holidays of individual exchanges, for example 92 days for the Paris stocks and 190 for the New York series. Two gaps are structural: Coty was only listed in June 2013 (2,315 missing days), and the Euro Stoxx~50 series on Yahoo Finance starts on 30 March 2007 (770 missing days). I keep these series and use them from their first available date, rather than dropping them or filling in values that did not exist.
+
+\paragraph{Cleaning and construction} Three steps turn the raw prices into the analysis data.
+(i) \emph{Weekly prices}: for each series, the last available price of each week ending on Friday. A holiday on a Friday is replaced by the last trading day of that week, which removes all holiday gaps except one: the Tokyo exchange was closed for the whole week of 3 May 2019 (the imperial-succession holidays), so Shiseido has one missing weekly price. This step also removes most of the non-synchronous trading problem described in Section~\ref{sec:question}.
+(ii) \emph{Weekly returns}: $r_t = P_t/P_{t-1}-1$, giving 1,146 weeks. A return is left missing, not filled, when one of the two prices is missing.
+(iii) \emph{Downturn indicator}: equation~\eqref{eq:downturn}. The first five weeks have no four-week history and are left empty. With $c=5\%$, 98 of 1,141 weeks (8.6\%) are downturn weeks, forming 47 separate episodes in 17 different years, compared with two recessions in the official USREC series. With $c=3\%$ there are 171 downturn weeks (15.0\%), and with $c=10\%$ only 21 (1.8\%).
+
+Table~\ref{tab:summary} summarises the weekly returns. The beauty portfolio is about as volatile as the S\&P~500 (2.86\% per week against 2.42\%), but its individual members differ strongly, from L'Or\'eal and Beiersdorf (2.9\%) to Coty (7.2\%).
+
+\input{summary_stats}
+
+\paragraph{Limitations of the data} Returns are measured in each stock's local currency (euro, US dollar, yen, Swiss franc) while the market is in dollars, so part of the measured sensitivity reflects exchange-rate movements. The stocks are dividend-adjusted while the indices are price indices without dividends, which slightly favours the stocks in long-run comparisons (Figure~\ref{fig:growth}) but hardly affects weekly returns. The sample covers nine stocks chosen in 2026 among companies that still exist, so it is not free of survivorship bias. Yahoo Finance may revise past adjusted prices, so a new download can differ very slightly from the file in the repository.
+
+% ============================================================== 5 IMPLEMENTATION
+\section{The implementation}
+\label{sec:implementation}
+
+The analysis is written in Python~3.12 and runs in the course's Nuvolos workspace (one virtual CPU, 4~GB of memory) in less than two minutes. It uses \texttt{pandas} for data handling, \texttt{statsmodels} for the OLS regressions with Newey--West standard errors, \texttt{scikit-learn} for the classifiers, the train/test split, cross-validation and the evaluation metrics, and \texttt{matplotlib} for the figures.
+
+The repository is organised so that each stage can be run on its own, in order:
+\begin{enumerate}
+\item \texttt{01\_get\_data.ipynb} downloads the raw prices and saves them to \texttt{data/} \texttt{prices\_daily.csv}; it is the only step that needs internet access;
+\item \texttt{02\_prepare\_data.ipynb} builds weekly prices, weekly returns and the downturn indicators, and produces Table~\ref{tab:summary};
+\item \texttt{03\_regression.ipynb} estimates model~\eqref{eq:model}, the robustness checks and the out-of-sample comparison (Tables~\ref{tab:crashes}--\ref{tab:oos});
+\item \texttt{04\_classification.ipynb} builds the stock-week table and fits and evaluates the classifiers (Tables~\ref{tab:rates}--\ref{tab:clf});
+\item \texttt{05\_figures.ipynb} draws all figures.
+\end{enumerate}
+Definitions used in more than one notebook (the stock lists, weekly returns, the downturn indicator, the regression and the export of tables to \LaTeX) live in a single module, \texttt{src/lipstick.py}, which every notebook imports, so that a definition cannot differ between stages. Every table and figure in this paper is written to \texttt{results/} by code in the repository; no number was typed by hand. Each notebook runs from top to bottom in a freshly started kernel. Randomness enters only through the random forest, whose seed is fixed.
+
+Two implementation choices deserve a comment. First, the classifiers are trained on a table of stock-weeks (9,825 rows for nine stocks), so that one model is learned for all stocks and the beauty dummy can be estimated; the train/test split is made by date, so that no week appears in both sets. Second, the out-of-sample regression uses plain OLS fits, since standard errors are not needed for prediction.
+
+% ============================================================== 6 RESULTS
+\section{Results}
+\label{sec:results}
+
+\subsection{Starting point: losses in the two crashes}
+Table~\ref{tab:crashes} extends the motivating comparison to all stocks. In the financial crisis, every listed beauty stock lost less than the S\&P~500, but so did LVMH, Nestl\'e and Nike; only Volkswagen lost more. In the Covid crash, L'Or\'eal, Beiersdorf and Shiseido lost about 18--19\%, but Nestl\'e lost only 16\%, while Coty lost 55\%. Crash losses vary as much within the beauty group as between groups, and the stock that fell least in both crashes is a food company. This is the pattern one expects from differences in normal-time sensitivity rather than from a beauty-specific effect, which the regression tests formally.
+
+\input{crash_losses}
+
+Figure~\ref{fig:growth} shows the growth of the two portfolios and of the S\&P~500, with downturn weeks shaded. The downturn indicator picks up the 2008--09 crisis, the 2011 euro crisis, the 2015--16 and late-2018 sell-offs, the Covid crash and the 2022 bear market, as well as several shorter episodes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig1_growth.png}
+\caption{Growth of 100 invested in January 2005 (log scale): equal-weighted beauty and other-consumer portfolios and the S\&P~500. Grey bands mark downturn weeks ($D_t=1$, equation~\eqref{eq:downturn}). Portfolios are dividend-adjusted and in local currencies; the index is a price index in dollars.}
+\label{fig:growth}
+\end{figure}
+
+\subsection{Main regression}
+Table~\ref{tab:main} reports model~\eqref{eq:model} for each stock and portfolio, and Figure~\ref{fig:betas} plots the normal-week and downturn-week sensitivities. Three findings stand out.
+
+\input{regression_main}
+
+\emph{Beauty stocks are defensive.} In normal weeks, L'Or\'eal, Beiersdorf and Shiseido move only about half as much as the market ($w_1$ between 0.49 and 0.62), which explains their smaller crash losses. The beauty portfolio's normal-week sensitivity (0.73) is lower than that of other consumer stocks (0.82); the difference, $-0.09$, is statistically significant at the 5\% level ($p=0.04$, regression output in notebook 03). The beauty group is not uniform, though: Est\'ee Lauder (1.02) and Coty (1.26) are as sensitive as the market or more.
+
+\emph{Sensitivity does not fall in downturns (H1 rejected).} The interaction $w_3$ is negative for only two of the five beauty stocks, L'Or\'eal ($-0.15$) and Beiersdorf ($-0.10$), and neither is significant ($p=0.13$ and $0.31$). For the beauty portfolio, $w_3=0.03$ ($p=0.63$): its sensitivity is 0.73 in normal weeks and 0.76 in downturns. Coty becomes much \emph{more} sensitive in downturns ($w_3=0.78$, $p=0.09$).
+
+\emph{Beauty stocks are not more resilient than other consumer stocks (H2 rejected).} For the beauty-minus-others portfolio, $w_3=0.02$ with a 95\% confidence interval of about $[-0.17,\,0.22]$ (Figure~\ref{fig:w3}). The only individually significant $w_3$ in the table belongs to a non-beauty stock, LVMH ($-0.16$, $p=0.04$). With nine stocks tested at the 5\% level, about one significant result is expected by chance alone, so this should not be over-interpreted.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{fig2_betas.png}
+\caption{Sensitivity to the S\&P~500 in normal weeks ($w_1$, open circles) and downturn weeks ($w_1+w_3$, filled circles). A lipstick effect would show filled circles to the left of open circles for beauty stocks (blue).}
+\label{fig:betas}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{fig3_w3.png}
+\caption{Change in market sensitivity in downturn weeks ($w_3$) with 95\% confidence intervals (Newey--West). The lipstick effect predicts negative values for beauty stocks and the beauty portfolio, and for beauty minus others.}
+\label{fig:w3}
+\end{figure}
+
+\subsection{Robustness}
+Table~\ref{tab:robust} re-estimates $w_3$ for L'Or\'eal and the three portfolios under four alternative choices. With a 3\% or 10\% threshold, after adding the previous week's market return to absorb any remaining timing mismatch, and with the Euro Stoxx~50 as both the market and the downturn reference (from 2007), no portfolio estimate comes close to significance; the smallest $p$-value for beauty minus others is 0.66. L'Or\'eal's $w_3$ is negative in every specification, between $-0.04$ and $-0.22$, but never significant ($p\geq 0.13$). If L'Or\'eal does have a small crisis-specific resilience, 22 years of weekly data are not enough to distinguish it from noise, and it is not shared by the other beauty stocks.
+
+\input{robustness}
+
+\subsection{Out-of-sample prediction}
+Table~\ref{tab:oos} compares test-set $R^2$ (2019--2026) of the full model and of a market-only model trained on 2005--2018. Out of sample, the market return alone explains up to about a third of the variance of individual stocks' weekly returns (test $R^2$ from $-0.05$ for Nestl\'e to 0.32 for Nike) and 0.35--0.39 for the two portfolios. Adding the downturn terms changes $R^2$ by between $-0.05$ and $+0.005$; for most series it leaves the predictions unchanged or makes them slightly worse. The downturn interaction does not carry information that generalises to new data, which is consistent with the in-sample tests.
+
+\input{out_of_sample}
+
+\subsection{Classification}
+Table~\ref{tab:rates} and Figure~\ref{fig:rates} show how often each group beats the S\&P~500. In normal weeks both groups beat the market about half of the time (49.8\% and 49.6\%). In downturn weeks both do so \emph{less} often (47.3\% and 47.7\%), and the beauty group no more than the others. H3 is therefore rejected already at the descriptive level.
+
+\input{outperformance_rates}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{fig4_outperformance.png}
+\caption{Share of stock-weeks in which a stock's weekly return beats the S\&P~500, by group and type of week. 50\% corresponds to a coin flip.}
+\label{fig:rates}
+\end{figure}
+
+Table~\ref{tab:clf} reports the classifiers' test performance. Neither model beats chance in a meaningful way: the AUC is 0.505 for logistic regression and 0.512 for the random forest, and their accuracies (0.480 and 0.497) are below that of the naive rule ``never beats the market'' (0.524), which simply reflects that 52.4\% of test stock-weeks were underperformances. The expanding-window cross-validation gives AUCs between 0.496 and 0.523 across five periods (mean 0.509), so the result does not depend on the chosen split. In the logistic regression, the coefficient of the beauty $\times$ downturn interaction is $-0.03$ on standardised features: small and of the opposite sign to the one the lipstick effect predicts.
+
+\input{classification_metrics}
+
+That weekly outperformance is unpredictable from past returns is not surprising: if it were predictable, investors could trade on it until the pattern disappeared. The point of the exercise is narrower. If beauty stocks were systematically resilient in downturns, a downturn that is already visible at the start of the week would tell us something about which stocks will beat the market during that week. It does not.
+
+% ============================================================== 7 CONCLUSION
+\section{Conclusion}
+\label{sec:conclusion}
+
+This project asked whether the lipstick effect, the claim that consumers keep buying cosmetics in bad times, is visible in stock returns. Using weekly returns of nine consumer stocks from 2005 to 2026 and a downturn indicator built only from information available in real time, I find that beauty stocks are defensive: several of them move only about half as much as the market, and the beauty portfolio is less sensitive to the market than other consumer stocks. But their sensitivity does not fall in downturns, they do not beat the market more often in downturn weeks, and neither a linear model nor a random forest can use the downturn information to predict their returns or their outperformance. The smaller losses of L'Or\'eal in the 2008 and 2020 crashes, which motivated the project, are fully consistent with its low normal-time sensitivity.
+
+This negative result does not contradict the consumer evidence of Hill et al.~\cite{hill2012} and Netchaeva and Rees~\cite{netchaeva2016}. A shift of spending towards beauty products in recessions may be too small relative to the total sales of large, global, diversified companies to move their share prices, or it may already be reflected in their permanently lower market sensitivity, so that a downturn does not change it further. Stock prices also react to expected future profits rather than to current sales.
+
+The study has clear limits. It covers nine stocks, so tests on the beauty group have limited power; returns are in local currencies; and the downturn indicator is defined from the US market for companies listed on three continents, although the European definition gives the same answer. Natural extensions would use sales data of beauty companies instead of share prices, a larger cross-section of listed beauty and consumer companies, and regime-switching or Gaussian-process models that let a stock's sensitivity change continuously over time rather than switching between two regimes.

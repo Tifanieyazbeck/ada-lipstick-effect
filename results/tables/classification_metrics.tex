@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Predicting whether a stock beats the S\&P 500 in a given week (test set 2019--2026).}
+\label{tab:clf}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrr}
+\toprule
+ & Accuracy & Balanced accuracy & AUC \\
+\midrule
+Baseline: always 'beats' & 0.476 & 0.500 & 0.500 \\
+Baseline: always 'does not beat' & 0.524 & 0.500 & 0.500 \\
+Logistic regression & 0.480 & 0.491 & 0.505 \\
+Random forest & 0.497 & 0.505 & 0.512 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
